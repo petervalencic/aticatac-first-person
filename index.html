@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Atic Atac 3D - first person</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+  html,body{margin:0;height:100%;background:#000;overflow:hidden;font-family:"Courier New",monospace;color:#fff;user-select:none}
+  canvas#gl{position:fixed;inset:0;width:100%;height:100%;display:block}
+  .hud{position:fixed;pointer-events:none;text-shadow:0 0 6px #000,2px 2px 0 #000;font-weight:bold;letter-spacing:2px}
+  #topl{left:18px;top:14px;font-size:20px;line-height:26px;color:#ffe060}
+  #topl span{color:#fff}
+  #mini{right:14px;top:14px;border:2px solid #ffffff55;background:#000a;border-radius:6px}
+  #chick{left:16px;bottom:16px;width:112px}
+  #chick canvas{width:112px;image-rendering:pixelated;display:block}
+  #ebar{height:8px;background:#0009;border:1px solid #fff5;margin-top:4px}
+  #ebar div{height:100%;background:#40d050;width:100%}
+  #pockets{left:50%;bottom:14px;transform:translateX(-50%);display:flex;gap:10px;align-items:flex-end;flex-direction:column}
+  #slots{display:flex;gap:10px}
+  .slot{width:64px;height:64px;border:2px solid #ffffff66;background:#0008;border-radius:8px;display:flex;align-items:center;justify-content:center}
+  .slot canvas{image-rendering:pixelated;max-width:56px;max-height:56px}
+  #itemname{font-size:15px;color:#ffe060;height:18px;text-align:center;width:100%}
+  #lives{right:16px;bottom:14px;display:flex;gap:4px}
+  #lives canvas{image-rendering:pixelated;height:64px}
+  #msg{left:50%;top:70%;transform:translateX(-50%);font-size:22px;color:#ffe060;text-align:center;white-space:nowrap}
+  #hint{left:50%;top:62%;transform:translateX(-50%);font-size:16px;color:#9cf;text-align:center;white-space:nowrap}
+  #cross{left:50%;top:50%;width:14px;height:14px;margin:-7px 0 0 -7px;opacity:.7}
+  #cross:before,#cross:after{content:"";position:absolute;background:#fff}
+  #cross:before{left:6px;top:0;width:2px;height:14px}#cross:after{top:6px;left:0;height:2px;width:14px}
+  #hand{left:62%;bottom:-6px;transition:transform .08s}
+  #hand canvas{image-rendering:pixelated;width:210px}
+  #vig{inset:0;background:radial-gradient(ellipse at center,#0000 55%,#000b 100%)}
+  #hurt{inset:0;background:#f00;opacity:0;transition:opacity .25s}
+  #fade{inset:0;background:#000;opacity:0}
+  .screen{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;
+          background:radial-gradient(ellipse at 50% 35%,#251048,#05050c 70%);z-index:5}
+  .screen h1{font-size:min(11vw,110px);margin:0 0 6px;letter-spacing:8px;
+          background:linear-gradient(90deg,#ff4444,#ffa030,#fff048,#44ff64,#44ffff,#4a64ff,#ff54ff);-webkit-background-clip:text;color:transparent;
+          filter:drop-shadow(0 6px 0 #000)}
+  .screen h2{margin:4px;color:#fff048;letter-spacing:4px}
+  .screen p{color:#9ab;margin:4px;letter-spacing:1px}
+  #cards{display:flex;gap:28px;margin:22px}
+  .card{width:150px;padding:14px 8px;border-radius:14px;background:#ffffff0c;border:2px solid transparent;cursor:pointer;color:#7a8aa0}
+  .card.sel{background:#5064ff33;border-color:#6a8cff;box-shadow:0 0 28px #6a8cff;color:#fff}
+  .card canvas{height:120px;image-rendering:pixelated}
+  .legal{max-width:760px;margin:18px 20px 0;font-size:12px;line-height:1.5;letter-spacing:.5px;color:#7a8aa0;border-top:1px solid #ffffff22;padding-top:10px}
+  .legal b{color:#b8c4d8}
+  .hidden{display:none!important}
+  b{color:#ffd24a}
+</style>
+</head>
+<body>
+<canvas id="gl"></canvas>
+<div class="hud" id="vig"></div>
+<div class="hud" id="hurt"></div>
+<div class="hud" id="fade"></div>
+<div class="hud" id="topl">TIME <span id="time">0:00:00</span><br>SCORE <span id="score">000000</span><br>MAP <span id="map">1%</span></div>
+<canvas class="hud" id="mini" width="150" height="150"></canvas>
+<div class="hud" id="chick"><canvas width="56" height="34"></canvas><div id="ebar"><div></div></div></div>
+<div class="hud" id="pockets"><div id="itemname"></div><div id="slots"></div></div>
+<div class="hud" id="lives"></div>
+<div class="hud" id="msg"></div>
+<div class="hud" id="hint"></div>
+<div class="hud" id="cross"></div>
+<div class="hud" id="hand"><canvas width="40" height="40"></canvas></div>
+
+<div class="screen" id="menu">
+  <h1>ATIC ATAC</h1><h2>FIRST PERSON</h2>
+  <p>(C) 1983 ASHBY COMPUTERS AND GRAPHICS - 3D remake</p>
+  <div id="cards"></div>
+  <p>Choose with <b>1 2 3</b> or <b>LEFT / RIGHT</b>, then <b>ENTER</b></p>
+  <p><b>UP / DOWN</b> walk &nbsp; <b>LEFT / RIGHT</b> turn &nbsp; <b>A / D</b> strafe &nbsp; <b>MOUSE</b> look (click to capture)</p>
+  <p><b>SPACE</b> fire &nbsp; <b>X</b> pick up / drop &nbsp; <b>P</b> pause &nbsp; <b>M</b> mute</p>
+  <p>Find the 3 pieces of the ACG key, then escape through the ACG door.</p>
+  <p class="legal"><b>Notice:</b> this game is an unofficial fan-made replica of <b>Atic Atac</b>. The original game is
+    &copy; 1983 Ashby Computers and Graphics Ltd. and remains protected by copyright. It is not affiliated with, or endorsed by,
+    the original authors or rights holders. This version was created with AI by <b>Peter Valencic</b>, as a non-commercial tribute.</p>
+</div>
+<div class="screen hidden" id="over"><h1 id="otitle">GAME OVER</h1><h2 id="osub"></h2><p id="ostats"></p><p>PRESS <b>ENTER</b></p></div>
+
+<script src="three.min.js"></script>
+<script src="zxsound.js"></script>
+<script src="data.js"></script>
+<script src="game3d.js"></script>
+</body>
+</html>
